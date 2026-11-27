@@ -1,0 +1,85 @@
+{
+  "options": {
+    "name": "frontend",
+    "title": "HomeNet IQ",
+    "color": "#2563eb",
+    "layout": "sidebar",
+    "locale": "en-IN",
+    "currency": "INR",
+    "country": "IN",
+    "dark": true,
+    "primary": "#2563eb"
+  },
+  "hashes": {
+    "index.html": "33f61edbfd7c",
+    "src/styles/index.css": "3207b1724e8b",
+    "src/app/pages/HomePage.tsx": "eab7b3b3124e",
+    "src/app/router/router.tsx": "578d3bab209b",
+    "src/app/App.tsx": "e67c0ff882e3",
+    "src/main.tsx": "8e194f2ac0f1",
+    "src/config/navigation.ts": "c7c7c3cbf8cd",
+    "src/app/layouts/AppShell.tsx": "c6765c0fd1ca"
+  },
+  "steps": [
+    {
+      "id": "setup",
+      "state": "built"
+    },
+    {
+      "id": "layout",
+      "state": "built"
+    },
+    {
+      "id": "basics",
+      "state": "built"
+    },
+    {
+      "id": "forms",
+      "state": "built"
+    },
+    {
+      "id": "helpers",
+      "state": "built"
+    },
+    {
+      "id": "table",
+      "state": "built"
+    },
+    {
+      "id": "api",
+      "state": "built"
+    },
+    {
+      "id": "speed",
+      "state": "built"
+    },
+    {
+      "id": "block:dashboard",
+      "state": "built"
+    },
+    {
+      "id": "block:charts",
+      "state": "built"
+    },
+    {
+      "id": "block:dark-mode",
+      "state": "built"
+    },
+    {
+      "id": "block:notifications",
+      "state": "built"
+    },
+    {
+      "id": "block:realtime",
+      "state": "built"
+    },
+    {
+      "id": "block:auth-pages",
+      "state": "built"
+    },
+    {
+      "id": "block:account-pages",
+      "state": "built"
+    }
+  ]
+}

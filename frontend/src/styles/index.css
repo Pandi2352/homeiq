@@ -1,0 +1,6 @@
+@import 'tailwindcss';
+@import './fonts.css';
+@import './theme.css';
+@import './dark.css';
+@import './charts.css';
+@import './base.css';
