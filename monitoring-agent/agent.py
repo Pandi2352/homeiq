@@ -1,14 +1,14 @@
-"""HomeNet IQ Windows Monitoring Agent.
+"""HomeNet IQ Cross-Platform Monitoring Agent (Ubuntu/Linux & Windows).
 
-Discovers devices on the Airtel Fiber LAN (192.168.1.0/24) using Windows ARP/ping
-and collects local Windows DNS cache resolutions, forwarding them to the
-HomeNet IQ Express backend.
+Discovers devices on the Airtel Fiber LAN (192.168.1.0/24) using ARP / ip neigh
+and ping, and collects local Windows DNS cache resolutions when running on Windows.
 """
 
 from __future__ import annotations
 
 import concurrent.futures
 import os
+import platform
 import re
 import socket
 import subprocess
@@ -28,13 +28,15 @@ SCAN_INTERVAL = max(10, int(os.getenv("SCAN_INTERVAL_SECONDS", "30")))
 DNS_INTERVAL = max(5, int(os.getenv("DNS_INTERVAL_SECONDS", "15")))
 ENABLE_PING_SWEEP = os.getenv("ENABLE_PING_SWEEP", "true").lower() == "true"
 
+IS_WINDOWS = platform.system().lower() == "windows"
+
 HEADERS = {
     "Content-Type": "application/json",
     "x-agent-key": AGENT_API_KEY,
 }
 
-ARP_LINE_RE = re.compile(
-    r"(\d{1,3}(?:\.\d{1,3}){3})\s+([0-9a-fA-F]{2}(?:-[0-9a-fA-F]{2}){5})\s+(dynamic|static)"
+NEIGHBOR_LINE_RE = re.compile(
+    r"(\d{1,3}(?:\.\d{1,3}){3})[^\da-fA-F]+.*?\b((?:[0-9a-fA-F]{2}[:-]){5}[0-9a-fA-F]{2})\b"
 )
 DNS_RECORD_NAME_RE = re.compile(r"Record Name\s*\.+\s*:\s*(.+)")
 DNS_RECORD_TYPE_RE = re.compile(r"Record Type\s*\.+\s*:\s*(\d+)")
@@ -64,12 +66,8 @@ def get_local_ip() -> str:
 
 def ping_host(ip: str) -> tuple[str, float | None]:
     start = time.perf_counter()
-    res = subprocess.run(
-        ["ping", "-n", "1", "-w", "200", ip],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    cmd = ["ping", "-n", "1", "-w", "200", ip] if IS_WINDOWS else ["ping", "-c", "1", "-W", "1", ip]
+    res = subprocess.run(cmd, capture_output=True, text=True, check=False)
     elapsed_ms = round((time.perf_counter() - start) * 1000, 1)
     if res.returncode == 0:
         return ip, elapsed_ms
@@ -94,17 +92,30 @@ def resolve_hostname(ip: str) -> str:
         return ""
 
 
+def read_neighbor_lines() -> list[str]:
+    commands = [["arp", "-a"]] if IS_WINDOWS else [["ip", "neigh", "show"], ["arp", "-a"]]
+    lines: list[str] = []
+    for cmd in commands:
+        try:
+            res = subprocess.run(cmd, capture_output=True, text=True, check=False)
+            lines.extend(res.stdout.splitlines())
+        except OSError:
+            continue
+    return lines
+
+
 def scan_arp_devices(prefix: str) -> list[dict[str, Any]]:
     latencies = sweep_subnet(prefix) if ENABLE_PING_SWEEP else {}
-    res = subprocess.run(["arp", "-a"], capture_output=True, text=True, check=False)
     devices: list[dict[str, Any]] = []
     seen_macs: set[str] = set()
 
-    for line in res.stdout.splitlines():
-        match = ARP_LINE_RE.search(line)
+    for line in read_neighbor_lines():
+        if "FAILED" in line.upper():
+            continue
+        match = NEIGHBOR_LINE_RE.search(line)
         if not match:
             continue
-        ip, raw_mac, _ = match.groups()
+        ip, raw_mac = match.groups()
         mac = raw_mac.replace("-", ":").upper()
         if not ip.startswith(f"{prefix}."):
             continue
@@ -125,6 +136,8 @@ def scan_arp_devices(prefix: str) -> list[dict[str, Any]]:
 
 
 def collect_windows_dns_cache(local_ip: str, local_mac: str = "") -> list[dict[str, Any]]:
+    if not IS_WINDOWS:
+        return []
     res = subprocess.run(
         ["ipconfig", "/displaydns"],
         capture_output=True,
@@ -135,7 +148,6 @@ def collect_windows_dns_cache(local_ip: str, local_mac: str = "") -> list[dict[s
     )
     events: list[dict[str, Any]] = []
     now = time.time()
-    # Prune old dedupe keys after 3 minutes
     for key in [k for k, ts in seen_dns_keys.items() if now - ts > 180]:
         del seen_dns_keys[key]
 
@@ -180,7 +192,8 @@ def post_json(path: str, payload: dict[str, Any]) -> None:
 
 
 def main() -> None:
-    print(f"[HomeNet IQ Agent] Starting on Windows -> {API_BASE_URL} (subnet {SUBNET_PREFIX}.0/24)")
+    os_name = "Windows" if IS_WINDOWS else platform.system()
+    print(f"[HomeNet IQ Agent] Starting on {os_name} -> {API_BASE_URL} (subnet {SUBNET_PREFIX}.0/24)")
     local_ip = get_local_ip()
     local_mac = ""
     last_scan = 0.0
@@ -201,7 +214,7 @@ def main() -> None:
             )
             last_scan = now
 
-        if now - last_dns >= DNS_INTERVAL:
+        if IS_WINDOWS and now - last_dns >= DNS_INTERVAL:
             dns_events = collect_windows_dns_cache(local_ip, local_mac)
             if dns_events:
                 print(f"[HomeNet IQ Agent] Forwarding {len(dns_events)} DNS queries")

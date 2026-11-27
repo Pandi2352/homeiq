@@ -10,6 +10,7 @@ homeiq/
 ├── backend/                   # Node + Express + TypeScript + MongoDB + WebSocket + DNS Proxy API
 ├── monitoring-agent/          # Windows Python agent (ARP/ping LAN scan + Windows DNS cache)
 ├── BROWSING_HISTORY_GUIDE.md  # Step-by-step guide for per-device browsing & DNS setup
+├── UBUNTU_SETUP.md            # Guide for moving & running HomeNet IQ on an Ubuntu laptop
 ├── .gitignore
 └── README.md
 ```

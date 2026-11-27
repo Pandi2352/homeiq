@@ -162,7 +162,7 @@ export function startBuiltInDnsProxy(): void {
   proxySocket = socket;
 
   socket.on('error', (err) => {
-    console.warn(`[HomeNet IQ DNS Proxy] Unable to bind UDP port ${env.dnsProxyPort}: ${err.message}`);
+    console.warn(`[HomeNet IQ DNS Proxy] Unable to bind UDP ${env.dnsProxyHost}:${env.dnsProxyPort}: ${err.message}`);
     socket.close();
     proxySocket = null;
   });
@@ -203,7 +203,7 @@ export function startBuiltInDnsProxy(): void {
     })().catch(() => undefined);
   });
 
-  socket.bind(env.dnsProxyPort, '0.0.0.0', () => {
-    console.log(`[HomeNet IQ DNS Proxy] Listening on UDP 0.0.0.0:${env.dnsProxyPort} -> upstream ${env.upstreamDns}`);
+  socket.bind(env.dnsProxyPort, env.dnsProxyHost, () => {
+    console.log(`[HomeNet IQ DNS Proxy] Listening on UDP ${env.dnsProxyHost}:${env.dnsProxyPort} -> upstream ${env.upstreamDns}`);
   });
 }
