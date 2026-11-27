@@ -9,8 +9,6 @@ build/
 *.tsbuildinfo
 
 # Environment & secrets (keep examples tracked)
-.env
-.env.*
 !.env.example
 
 # Python / Monitoring Agent
